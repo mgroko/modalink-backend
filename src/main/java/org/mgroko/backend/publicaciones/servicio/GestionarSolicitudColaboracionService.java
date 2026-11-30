@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
 import java.util.List;
 
+import org.mgroko.backend.auditoria.servicio.AuditarOperacion;
 import org.mgroko.backend.modelo.Perfil;
 import org.mgroko.backend.modelo.Publicacion;
 import org.mgroko.backend.modelo.SolicitudColaboracion;
@@ -55,6 +56,7 @@ public class GestionarSolicitudColaboracionService {
     }
 
     @Transactional
+    @AuditarOperacion
     public SolicitudColaboracionGestionadaResponse aceptar(
             Long idUsuario,
             Long idPerfilActivo,
@@ -122,6 +124,7 @@ public class GestionarSolicitudColaboracionService {
     }
 
     @Transactional
+    @AuditarOperacion
     public SolicitudColaboracionGestionadaResponse rechazar(
             Long idUsuario,
             Long idPerfilActivo,

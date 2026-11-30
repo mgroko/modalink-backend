@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import org.mgroko.backend.admin.servicio.ConfiguracionSistemaService;
+import org.mgroko.backend.auditoria.servicio.AuditarOperacion;
 import org.mgroko.backend.modelo.ColaboracionAutomatica;
 import org.mgroko.backend.modelo.Imagen;
 import org.mgroko.backend.modelo.Perfil;
@@ -73,11 +74,13 @@ public class DetectarColaboracionAutomaticaService {
     }
 
     @Transactional
+    @AuditarOperacion
     public DeteccionResultado detectar(Publicacion publicacion, List<Imagen> imagenesNuevas) {
         return detectar(publicacion, imagenesNuevas, true);
     }
 
     @Transactional
+    @AuditarOperacion
     public DeteccionResultado detectar(
             Publicacion publicacion,
             List<Imagen> imagenesNuevas,

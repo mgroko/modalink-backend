@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.mgroko.backend.auditoria.servicio.AuditarOperacion;
 import org.mgroko.backend.modelo.Imagen;
 import org.mgroko.backend.modelo.Perfil;
 import org.mgroko.backend.modelo.Proyecto;
@@ -55,6 +56,7 @@ public class CrearPublicacionService {
     }
 
     @Transactional
+    @AuditarOperacion
     public PublicacionResponse crear(Long idUsuario, Long idPerfilActivo, CrearPublicacionRequest request) {
         Perfil perfil = publicacionDatosService.validarPerfilActivo(idUsuario, idPerfilActivo);
 

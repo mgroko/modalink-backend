@@ -3,6 +3,7 @@ package org.mgroko.backend.publicaciones.servicio;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.mgroko.backend.auditoria.servicio.AuditarOperacion;
 import org.mgroko.backend.modelo.Imagen;
 import org.mgroko.backend.modelo.Perfil;
 import org.mgroko.backend.modelo.Publicacion;
@@ -60,6 +61,7 @@ public class EliminarPublicacionService {
     }
 
     @Transactional
+    @AuditarOperacion
     public void eliminar(
             Long idUsuario,
             Long idPerfilActivo,
