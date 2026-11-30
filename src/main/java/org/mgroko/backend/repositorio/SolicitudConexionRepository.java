@@ -114,4 +114,29 @@ public interface SolicitudConexionRepository
     """)
     List<SolicitudConexion> findPendientesDePerfil(
             @Param("idPerfil") Long idPerfil);
+
+    /**
+     * Contrapartes de las solicitudes pendientes de un perfil junto con la
+     * dirección de la solicitud. Permite calcular el estado de relación de
+     * varios perfiles en una sola consulta, sin N+1.
+     */
+    @Query("""
+        SELECT s.perfilRemitente.idPerfil AS idRemitente,
+               s.perfilDestinatario.idPerfil AS idDestinatario,
+               s.idSolicitudConexion AS idSolicitudConexion
+        FROM SolicitudConexion s
+        WHERE s.estado = org.mgroko.backend.modelo.enums.EstadoSolicitud.PENDIENTE
+          AND (s.perfilRemitente.idPerfil = :idPerfil
+               OR s.perfilDestinatario.idPerfil = :idPerfil)
+    """)
+    List<SolicitudPendienteContraparteProjection> buscarPendientesContrapartes(
+            @Param("idPerfil") Long idPerfil);
+
+    interface SolicitudPendienteContraparteProjection {
+        Long getIdRemitente();
+
+        Long getIdDestinatario();
+
+        Long getIdSolicitudConexion();
+    }
 }

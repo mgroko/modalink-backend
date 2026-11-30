@@ -50,6 +50,11 @@ public class PerfilMapper {
 
     public static org.mgroko.backend.perfiles.dto.PerfilBusquedaResponse toBusquedaResponse(
             Perfil perfil, boolean enLinea) {
+        return toBusquedaResponse(perfil, enLinea, RelacionPerfil.ninguna());
+    }
+
+    public static org.mgroko.backend.perfiles.dto.PerfilBusquedaResponse toBusquedaResponse(
+            Perfil perfil, boolean enLinea, RelacionPerfil relacion) {
         List<CaracteristicaResponse> caracteristicas = perfil.getCaracteristicas().stream()
                 .sorted(Comparator.comparing(c -> c.getCaracteristicaTecnica().getCodigo()))
                 .map(PerfilMapper::toCaracteristicaResponse)
@@ -66,6 +71,7 @@ public class PerfilMapper {
         var usuario = perfil.getUsuario();
         var ubicacion = usuario.getUbicacion();
         var genero = usuario.getGenero();
+        RelacionPerfil relacionSegura = relacion != null ? relacion : RelacionPerfil.ninguna();
 
         return new org.mgroko.backend.perfiles.dto.PerfilBusquedaResponse(
                 perfil.getIdPerfil(),
@@ -83,7 +89,8 @@ public class PerfilMapper {
                 UbicacionMapper.toCiudadResponse(ubicacion != null ? ubicacion.getCiudad() : null),
                 habilidades,
                 caracteristicas,
-                enLinea
+                enLinea,
+                relacionSegura.estado().name()
         );
     }
 

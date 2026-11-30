@@ -20,11 +20,13 @@ public record PerfilBusquedaResponse(
         CiudadResponse ciudad,
         List<String> habilidades,
         List<CaracteristicaResponse> caracteristicas,
-        boolean enLinea
+        boolean enLinea,
+        String estadoConexion
 ) {
 
     /**
-     * Constructor histórico para consumidores que todavía no leen presencia.
+     * Constructor histórico para consumidores que todavía no leen presencia
+     * ni el estado de la relación con el perfil activo.
      */
     public PerfilBusquedaResponse(
             Long idPerfil,
@@ -58,6 +60,7 @@ public record PerfilBusquedaResponse(
                 ciudad,
                 habilidades,
                 caracteristicas,
-                false);
+                false,
+                "NINGUNA");
     }
 }

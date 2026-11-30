@@ -607,7 +607,9 @@ class PerfilControllerTest {
                                 10L, "24", "GEOREF", "Santa Fe",
                                 new org.mgroko.backend.ubicacion.dto.PaisResponse(1L, "AR", "Argentina"))),
                 List.of("Pasarela", "Fotogenia"),
-                List.of()
+                List.of(),
+                true,
+                "CONECTADO"
         );
 
         var pagina = new org.mgroko.backend.common.dto.PaginaResponse<>(
@@ -620,7 +622,7 @@ class PerfilControllerTest {
                 true
         );
 
-        when(buscarPerfilService.buscarPerfiles(any(), org.mockito.ArgumentMatchers.eq(0), org.mockito.ArgumentMatchers.eq(20), org.mockito.ArgumentMatchers.eq(false)))
+        when(buscarPerfilService.buscarPerfiles(any(), org.mockito.ArgumentMatchers.eq(0), org.mockito.ArgumentMatchers.eq(20), org.mockito.ArgumentMatchers.eq(false), any()))
                 .thenReturn(pagina);
 
         mockMvc.perform(get("/perfiles/buscar")
@@ -634,6 +636,7 @@ class PerfilControllerTest {
                 .andExpect(jsonPath("$.contenido[0].nombreArtistico").value("Luna Sol"))
                 .andExpect(jsonPath("$.contenido[0].profesion").value("Modelo"))
                 .andExpect(jsonPath("$.contenido[0].nombreUsuario").value("Ana"))
+                .andExpect(jsonPath("$.contenido[0].estadoConexion").value("CONECTADO"))
                 .andExpect(jsonPath("$.totalElementos").value(1))
                 .andExpect(jsonPath("$.tamanoPagina").value(20));
     }
@@ -650,7 +653,7 @@ class PerfilControllerTest {
                 true
         );
 
-        when(buscarPerfilService.buscarPerfiles(any(), org.mockito.ArgumentMatchers.eq(0), org.mockito.ArgumentMatchers.eq(50), org.mockito.ArgumentMatchers.eq(false)))
+        when(buscarPerfilService.buscarPerfiles(any(), org.mockito.ArgumentMatchers.eq(0), org.mockito.ArgumentMatchers.eq(50), org.mockito.ArgumentMatchers.eq(false), any()))
                 .thenReturn(paginaVacia);
 
         mockMvc.perform(get("/perfiles/buscar")
