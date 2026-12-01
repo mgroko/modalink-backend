@@ -8,6 +8,8 @@ import org.mgroko.backend.modelo.Habilidad;
 import org.mgroko.backend.modelo.RequerimientoActCaract;
 import org.mgroko.backend.modelo.RequerimientoActCaractValor;
 import org.mgroko.backend.modelo.RequerimientoActividad;
+import org.mgroko.backend.modelo.enums.EstadoActividad;
+import org.mgroko.backend.proyectos.especificacion.RequerimientoCupoSpecifications;
 import org.springframework.data.jpa.domain.Specification;
 
 import jakarta.persistence.criteria.Join;
@@ -38,6 +40,14 @@ public final class RequerimientoActividadSpecifications {
 
             if (filtro == null) {
                 return cb.and(predicates.toArray(new Predicate[0]));
+            }
+
+            if (Boolean.TRUE.equals(filtro.soloInvitables())) {
+                predicates.add(root.get("actividad").get("estado").in(
+                        EstadoActividad.PENDIENTE,
+                        EstadoActividad.EN_CURSO));
+                predicates.add(RequerimientoCupoSpecifications.conCupoDisponible(
+                        query, cb, root));
             }
 
             if (filtro.idActividad() != null) {

@@ -5,7 +5,6 @@ import java.util.List;
 
 import org.mgroko.backend.common.util.LikePatrones;
 import org.mgroko.backend.modelo.Actividad;
-import org.mgroko.backend.modelo.AsignacionActividad;
 import org.mgroko.backend.modelo.Ciudad;
 import org.mgroko.backend.modelo.Habilidad;
 import org.mgroko.backend.modelo.MiembroProyecto;
@@ -20,6 +19,7 @@ import org.mgroko.backend.modelo.enums.EstadoActividad;
 import org.mgroko.backend.modelo.enums.EstadoParticipacion;
 import org.mgroko.backend.modelo.enums.EstadoProyecto;
 import org.mgroko.backend.proyectos.especificacion.ProyectoVisibilidadSpecifications;
+import org.mgroko.backend.proyectos.especificacion.RequerimientoCupoSpecifications;
 import org.mgroko.backend.requerimientos.dto.BuscarRequerimientosGlobalFiltro;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -64,7 +64,8 @@ public final class RequerimientoActividadOportunidadSpecifications {
             predicates.add(proyecto.get("estado")
                     .in(EstadoProyecto.PUBLICADO, EstadoProyecto.CONFIRMADO));
 
-            predicates.add(conCupoDisponible(query, cb, root));
+            predicates.add(RequerimientoCupoSpecifications.conCupoDisponible(
+                    query, cb, root));
             predicates.add(ProyectoVisibilidadSpecifications.visibleParaPerfil(
                     query, cb, proyecto, idPerfilActivo));
 
@@ -171,22 +172,6 @@ public final class RequerimientoActividadOportunidadSpecifications {
         }
 
         return cb.and(predicates.toArray(new Predicate[0]));
-    }
-
-    private static Predicate conCupoDisponible(
-            CriteriaQuery<?> query,
-            CriteriaBuilder cb,
-            Root<RequerimientoActividad> root) {
-
-        Subquery<Long> subquery = query.subquery(Long.class);
-        Root<AsignacionActividad> asignacion = subquery.from(AsignacionActividad.class);
-        subquery.select(cb.count(asignacion));
-        subquery.where(
-                cb.equal(asignacion.get("requerimientoActividad"), root),
-                cb.equal(asignacion.get("miembro").get("estadoParticipacion"),
-                        EstadoParticipacion.ACTIVO));
-
-        return cb.greaterThan(root.<Integer>get("cantidad").as(Long.class), subquery);
     }
 
     private static Predicate conCaracteristica(

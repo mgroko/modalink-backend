@@ -910,6 +910,66 @@ class CrearInvitacionIntegrationTest extends AbstractPostgresIntegrationTest {
     }
 
     @Test
+    void buscarRequerimientosActividad_soloInvitables_filtraCubiertosYActividadesCerradas() {
+        PerfilCreado director = crearPerfil(
+                "uc73.inv.dir@example.com", "88873011", "Directora UC73 Invitables", "modelo");
+        PerfilCreado modelo = crearPerfil(
+                "uc73.inv.dest@example.com", "88873012", "Modelo UC73 Invitables", "modelo");
+
+        // Cupo de 1 con una asignación activa: el requerimiento queda cubierto.
+        ProyectoResponse cubierto = publicarProyectoConActividadCupo(
+                director, "Desfile UC73 Cubierto", 1);
+        Long idCubierto = requerimientoDeActividad(cubierto);
+        aceptarInvitacionActividad(director, modelo, cubierto, idCubierto);
+
+        // Sin el filtro se sigue viendo; con el filtro deja de ofrecerse.
+        assertThat(buscarRequerimientos(director, cubierto.idProyecto(), false))
+                .hasSize(1);
+        assertThat(buscarRequerimientos(director, cubierto.idProyecto(), true))
+                .isEmpty();
+
+        // Cupo de 2 con una asignación activa: todavía falta una persona.
+        ProyectoResponse parcial = publicarProyectoConActividadCupo(
+                director, "Desfile UC73 Parcial", 2);
+        Long idParcial = requerimientoDeActividad(parcial);
+        aceptarInvitacionActividad(director, modelo, parcial, idParcial);
+
+        List<RequerimientoActividadBusquedaResponse> invitablesParcial =
+                buscarRequerimientos(director, parcial.idProyecto(), true);
+        assertThat(invitablesParcial).hasSize(1);
+        assertThat(invitablesParcial.getFirst().cubiertos()).isEqualTo(1L);
+        assertThat(invitablesParcial.getFirst().faltantes()).isEqualTo(1);
+        assertThat(invitablesParcial.getFirst().satisfecho()).isFalse();
+
+        // El camino `todos=true` que usa el frontend aplica el mismo filtro.
+        PaginaResponse<RequerimientoActividadBusquedaResponse> todos =
+                buscarRequerimientoActividadService.buscar(
+                        director.idPerfil(), parcial.idProyecto(),
+                        new BuscarRequerimientosActividadFiltro(
+                                null, null, null, null, null, true),
+                        0, 0, true);
+        assertThat(todos.contenido()).hasSize(1);
+
+        // Una actividad finalizada nunca se ofrece, aunque tenga cupo libre.
+        ProyectoResponse finalizada = publicarProyectoConActividadCupo(
+                director, "Desfile UC73 Finalizada", 2);
+        cambiarEstadoActividad(finalizada.idProyecto(), "FINALIZADA");
+        assertThat(buscarRequerimientos(director, finalizada.idProyecto(), false))
+                .hasSize(1);
+        assertThat(buscarRequerimientos(director, finalizada.idProyecto(), true))
+                .isEmpty();
+
+        // Tampoco una actividad cancelada.
+        ProyectoResponse cancelada = publicarProyectoConActividadCupo(
+                director, "Desfile UC73 Cancelada", 2);
+        cambiarEstadoActividad(cancelada.idProyecto(), "CANCELADA");
+        assertThat(buscarRequerimientos(director, cancelada.idProyecto(), false))
+                .hasSize(1);
+        assertThat(buscarRequerimientos(director, cancelada.idProyecto(), true))
+                .isEmpty();
+    }
+
+    @Test
     void general_conTycVigente_exigeAceptacionYLaPropagaAlMiembro() {
         PerfilCreado director = crearPerfil(
                 "uc23.dir@example.com", "88823001", "Directora UC23", "modelo");
@@ -1120,6 +1180,62 @@ class CrearInvitacionIntegrationTest extends AbstractPostgresIntegrationTest {
 
         return publicarProyectoService.publicar(
                 director.idUsuario(), director.idPerfil(), borrador.idProyecto());
+    }
+
+    private ProyectoResponse publicarProyectoConActividadCupo(
+            PerfilCreado director,
+            String nombre,
+            int cantidad) {
+
+        ProyectoResponse borrador = crearProyectoService.crear(
+                director.idUsuario(), director.idPerfil(), proyectoConActividad(nombre));
+
+        ActividadResponse actividad = crearActividadService.crear(
+                director.idUsuario(), director.idPerfil(), borrador.idProyecto(),
+                new CrearActividadRequest(
+                        "Actividad UC73", "Actividad UC-73 con cupo", 2,
+                        UnidadDuracion.HORAS, null, null,
+                        List.of(new CrearRequerimientoActividadRequest(
+                                cantidad, idProfesion("modelo"), "Una modelo", null, null))));
+
+        assertThat(actividad.idActividad()).isNotNull();
+
+        return publicarProyectoService.publicar(
+                director.idUsuario(), director.idPerfil(), borrador.idProyecto());
+    }
+
+    private void aceptarInvitacionActividad(
+            PerfilCreado director,
+            PerfilCreado destinatario,
+            ProyectoResponse proyecto,
+            Long idRequerimiento) {
+
+        InvitacionResponse invitacion = crearInvitacionService.invitarAProyectoActividad(
+                director.idUsuario(), director.idPerfil(), proyecto.idProyecto(),
+                new CrearInvitacionActividadRequest(
+                        idRequerimiento, destinatario.idPerfil(), null));
+
+        aceptarInvitacionService.aceptarActividad(
+                destinatario.idUsuario(), destinatario.idPerfil(),
+                invitacion.idInvitacion());
+    }
+
+    private List<RequerimientoActividadBusquedaResponse> buscarRequerimientos(
+            PerfilCreado director,
+            Long idProyecto,
+            boolean soloInvitables) {
+
+        return buscarRequerimientoActividadService.buscar(
+                director.idPerfil(), idProyecto,
+                new BuscarRequerimientosActividadFiltro(
+                        null, null, null, null, null, soloInvitables),
+                0, 20, false).contenido();
+    }
+
+    private void cambiarEstadoActividad(Long idProyecto, String estado) {
+        jdbcTemplate.update("""
+                UPDATE actividad SET estado = ? WHERE id_actividad = ?
+                """, estado, idActividadDe(idProyecto));
     }
 
     private Long requerimientoDeActividad(ProyectoResponse publicado) {
