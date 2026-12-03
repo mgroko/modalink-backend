@@ -52,6 +52,7 @@ Thumbs.db
 /target/classes/
 src/main/resources/application.properties
 uploads/
+uploads-e2e/
 backups/
 docs/planes/
 docs/3_diseño/migraciones/

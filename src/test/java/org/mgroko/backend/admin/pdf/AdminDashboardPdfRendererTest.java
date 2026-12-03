@@ -39,7 +39,7 @@ class AdminDashboardPdfRendererTest {
                         EstadoProyecto.PUBLICADO)));
 
         ByteArrayOutputStream salida = new ByteArrayOutputStream();
-        renderer.render(datos, GENERADO_EN, salida);
+        renderer.render(datos, "Ada Lovelace", GENERADO_EN, salida);
 
         byte[] pdf = salida.toByteArray();
         assertThat(pdf).startsWith("%PDF".getBytes(StandardCharsets.US_ASCII));
@@ -63,6 +63,9 @@ class AdminDashboardPdfRendererTest {
                     .contains("Minion Fashion Show")
                     .contains("25/11/2026")
                     .contains("Cómo se mide este reporte")
+                    .contains("Impreso por: Ada Lovelace")
+                    .contains("Sistema: ModaLink")
+                    .contains("Emitido el: 02/12/2026 17:30:00")
                     .contains("Impreso el 02/12/2026 17:30:00")
                     .doesNotContain("100000")
                     .doesNotContain("Usuarios registrados");
@@ -81,7 +84,7 @@ class AdminDashboardPdfRendererTest {
                 List.of());
 
         ByteArrayOutputStream salida = new ByteArrayOutputStream();
-        renderer.render(datos, GENERADO_EN, salida);
+        renderer.render(datos, "Ada Lovelace", GENERADO_EN, salida);
 
         try (PdfReader reader = new PdfReader(salida.toByteArray())) {
             String texto = new PdfTextExtractor(reader).getTextFromPage(1);

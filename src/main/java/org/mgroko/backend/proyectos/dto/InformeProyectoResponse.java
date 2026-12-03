@@ -166,6 +166,8 @@ public record InformeProyectoResponse(
 
     public record RequerimientoCoberturaInforme(
             Long idRequerimientoGral,
+            Long idRequerimientoActividad,
+            String actividad,
             String profesion,
             String descripcion,
             Integer cantidad,

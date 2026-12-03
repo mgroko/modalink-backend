@@ -506,7 +506,12 @@ public class InformeProyectoPdfRenderer {
         }
 
         for (RequerimientoCoberturaInforme requerimiento : requerimientos) {
-            tabla.addCell(celda(requerimiento.profesion(), 8.5f));
+            String nombre = requerimiento.profesion();
+            if (requerimiento.actividad() != null) {
+                nombre = (nombre == null || nombre.isBlank() ? "" : nombre + " · ")
+                        + requerimiento.actividad();
+            }
+            tabla.addCell(celda(nombre, 8.5f));
             tabla.addCell(celda(requerimiento.cubiertos() + " de " + requerimiento.cantidad(), 8.5f));
             tabla.addCell(celda(String.valueOf(requerimiento.faltantes()), 8.5f));
             tabla.addCell(celdaBarra(requerimiento.porcentajeCobertura()));

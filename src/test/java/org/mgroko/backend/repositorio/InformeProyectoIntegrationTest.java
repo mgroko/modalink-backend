@@ -101,6 +101,61 @@ class InformeProyectoIntegrationTest extends AbstractPostgresIntegrationTest {
         assertThat(pdf.size()).isGreaterThan(2_000);
     }
 
+    @Test
+    void incluyeRequerimientosDeActividadesNoCanceladasEnEquipo() {
+        DirectorCreado director = crearPerfil(
+                "informe27.dir@example.com",
+                "77826002",
+                "Director Informe Actividades");
+
+        var proyecto = crearProyectoService.crear(
+                director.idUsuario(),
+                director.idPerfil(),
+                proyectoCompleto("Proyecto Informe Actividades"));
+
+        Long idPlanificacion = jdbcTemplate.queryForObject(
+                "SELECT id_planificacion FROM planificacion WHERE id_proyecto = ?",
+                Long.class,
+                proyecto.idProyecto());
+        Long idProfesion = idProfesionModelo();
+        Long idActividad = crearActividad(idPlanificacion, "Actividad vigente", "PENDIENTE");
+        Long idActividadCancelada =
+                crearActividad(idPlanificacion, "Actividad cancelada", "CANCELADA");
+        crearRequerimientoActividad(idActividad, idProfesion);
+        crearRequerimientoActividad(idActividadCancelada, idProfesion);
+
+        InformeProyectoResponse informe = generarInformeProyectoService.generar(
+                director.idUsuario(),
+                director.idPerfil(),
+                proyecto.idProyecto());
+
+        assertThat(informe.equipo().requerimientos())
+                .filteredOn(requerimiento -> "Actividad vigente".equals(requerimiento.actividad()))
+                .singleElement()
+                .satisfies(requerimiento -> {
+                    assertThat(requerimiento.idRequerimientoGral()).isNull();
+                    assertThat(requerimiento.idRequerimientoActividad()).isNotNull();
+                });
+        assertThat(informe.equipo().requerimientos())
+                .noneMatch(requerimiento -> "Actividad cancelada".equals(requerimiento.actividad()));
+    }
+
+    private Long crearActividad(Long idPlanificacion, String nombre, String estado) {
+        return jdbcTemplate.queryForObject("""
+                INSERT INTO actividad (estado, nombre, duracion_minutos, id_planificacion)
+                VALUES (?, ?, 60, ?)
+                RETURNING id_actividad
+                """, Long.class, estado, nombre, idPlanificacion);
+    }
+
+    private void crearRequerimientoActividad(Long idActividad, Long idProfesion) {
+        jdbcTemplate.update("""
+                INSERT INTO requerimiento_actividad (
+                    cantidad, descripcion, id_profesion, id_actividad)
+                VALUES (1, 'Requerimiento de prueba', ?, ?)
+                """, idProfesion, idActividad);
+    }
+
     private DirectorCreado crearPerfil(String correo, String dni, String nombreArtistico) {
         RolGlobal rol = rolGlobalRepository.findByNombre("Usuario").orElseThrow();
         Genero genero = generoRepository.findByCodigo("mujer").orElseThrow();

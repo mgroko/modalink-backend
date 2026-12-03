@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 import org.mgroko.backend.admin.dto.AdminDashboardResumen;
 import org.mgroko.backend.admin.dto.AdminDashboardProvinciaRow;
 import org.mgroko.backend.modelo.Proyecto;
+import org.mgroko.backend.modelo.Usuario;
 import org.mgroko.backend.modelo.enums.EstadoProyecto;
 import org.mgroko.backend.repositorio.PerfilRepository;
 import org.mgroko.backend.repositorio.ProyectoRepository;
@@ -61,6 +62,22 @@ public class AdminDashboardService {
                 topProvincias,
                 listaNuevosProyectos
         );
+    }
+
+    public String nombreAdministrador(Long idAdministrador) {
+        if (idAdministrador == null) {
+            return "No informado";
+        }
+        return usuarioRepository.findById(idAdministrador)
+                .map(this::nombreCompleto)
+                .orElse("Usuario #" + idAdministrador);
+    }
+
+    private String nombreCompleto(Usuario usuario) {
+        String nombre = usuario.getNombre() != null ? usuario.getNombre() : "";
+        String apellido = usuario.getApellido() != null ? usuario.getApellido() : "";
+        String completo = (nombre + " " + apellido).trim();
+        return completo.isEmpty() ? "Usuario #" + usuario.getIdUsuario() : completo;
     }
 
     private Long countTotalUsuarios() {

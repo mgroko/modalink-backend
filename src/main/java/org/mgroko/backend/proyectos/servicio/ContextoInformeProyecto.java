@@ -27,6 +27,7 @@ import org.mgroko.backend.modelo.Planificacion;
 import org.mgroko.backend.modelo.PostulacionActividad;
 import org.mgroko.backend.modelo.PostulacionGral;
 import org.mgroko.backend.modelo.Proyecto;
+import org.mgroko.backend.modelo.RequerimientoActividad;
 import org.mgroko.backend.modelo.RequerimientoGralProyecto;
 import org.mgroko.backend.modelo.enums.EstadoActividad;
 import org.mgroko.backend.modelo.enums.EstadoContrato;
@@ -49,6 +50,8 @@ record ContextoInformeProyecto(
         List<Objetivo> objetivos,
         List<RequerimientoGralProyecto> requerimientos,
         Map<Long, CupoRequerimiento> cupos,
+        List<RequerimientoActividad> requerimientosActividad,
+        Map<Long, CupoRequerimiento> cuposActividad,
         Moodboard moodboard,
         int limiteMoodboard,
         List<MiembroProyecto> miembros,
@@ -69,6 +72,10 @@ record ContextoInformeProyecto(
         objetivos = objetivos == null ? List.of() : List.copyOf(objetivos);
         requerimientos = requerimientos == null ? List.of() : List.copyOf(requerimientos);
         cupos = cupos == null ? Map.of() : Map.copyOf(cupos);
+        requerimientosActividad = requerimientosActividad == null
+                ? List.of()
+                : List.copyOf(requerimientosActividad);
+        cuposActividad = cuposActividad == null ? Map.of() : Map.copyOf(cuposActividad);
         miembros = miembros == null ? List.of() : List.copyOf(miembros);
         actividades = actividades == null ? List.of() : List.copyOf(actividades);
         contratos = contratos == null ? List.of() : List.copyOf(contratos);
@@ -119,6 +126,19 @@ record ContextoInformeProyecto(
         return requerimientos.stream()
                 .filter(requerimiento -> requerimiento.getFechaArchivado() == null)
                 .toList();
+    }
+
+    List<RequerimientoActividad> requerimientosActividadActivos() {
+        return requerimientosActividad.stream()
+                .filter(requerimiento -> requerimiento.getFechaArchivado() == null)
+                .filter(requerimiento -> requerimiento.getActividad() != null
+                        && requerimiento.getActividad().getEstado() != EstadoActividad.CANCELADA)
+                .toList();
+    }
+
+    boolean tieneRequerimientosPersonalActivos() {
+        return !requerimientosActivos().isEmpty()
+                || !requerimientosActividadActivos().isEmpty();
     }
 
     List<Actividad> actividadesNoCanceladas() {
@@ -244,13 +264,22 @@ record ContextoInformeProyecto(
 
     Double coberturaCupos() {
         List<RequerimientoGralProyecto> activos = requerimientosActivos();
-        if (activos.isEmpty()) {
+        List<RequerimientoActividad> actividadesActivas = requerimientosActividadActivos();
+        if (activos.isEmpty() && actividadesActivas.isEmpty()) {
             return null;
         }
         long requeridos = 0;
         long cubiertos = 0;
         for (RequerimientoGralProyecto requerimiento : activos) {
             CupoRequerimiento cupo = cupos.get(requerimiento.getIdRequerimientoGral());
+            if (cupo == null) {
+                continue;
+            }
+            requeridos += Math.max(0, cupo.cantidad());
+            cubiertos += Math.max(0, cupo.cubiertos());
+        }
+        for (RequerimientoActividad requerimiento : actividadesActivas) {
+            CupoRequerimiento cupo = cuposActividad.get(requerimiento.getIdRequerimiento());
             if (cupo == null) {
                 continue;
             }
@@ -288,7 +317,7 @@ record ContextoInformeProyecto(
         if (!objetivos.isEmpty()) {
             completos++;
         }
-        if (!requerimientosActivos().isEmpty()) {
+        if (tieneRequerimientosPersonalActivos()) {
             completos++;
         }
         if (moodboard != null && moodboard.getImagenes() != null
@@ -418,7 +447,7 @@ record ContextoInformeProyecto(
     }
 
     boolean tieneDatosEquipo() {
-        return !requerimientosActivos().isEmpty() || !miembros.isEmpty();
+        return tieneRequerimientosPersonalActivos() || !miembros.isEmpty();
     }
 
     boolean tieneDatosContratos() {

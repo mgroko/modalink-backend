@@ -20,6 +20,7 @@ import org.mgroko.backend.admin.dto.AdminDashboardResumen;
 import org.mgroko.backend.admin.pdf.AdminDashboardPdfRenderer;
 import org.mgroko.backend.admin.servicio.AdminDashboardService;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
 
 class AdminDashboardControllerTest {
 
@@ -41,14 +42,18 @@ class AdminDashboardControllerTest {
     void imprimirReporteDevuelvePdfSinCacheYUsaLasDiezFilasDelDashboard() throws Exception {
         AdminDashboardResumen resumen = new AdminDashboardResumen(
                 100_000L, 3L, 14.3, List.of(), null, List.of(), List.of());
+        Authentication authentication = org.mockito.Mockito.mock(Authentication.class);
+        when(authentication.getPrincipal()).thenReturn("42");
         when(dashboardService.obtenerResumen(10)).thenReturn(resumen);
+        when(dashboardService.nombreAdministrador(42L)).thenReturn("Ada Lovelace");
         doAnswer(invocacion -> {
-            OutputStream salida = invocacion.getArgument(2);
+            OutputStream salida = invocacion.getArgument(3);
             salida.write("%PDF-1.4".getBytes(StandardCharsets.US_ASCII));
             return null;
-        }).when(pdfRenderer).render(eq(resumen), any(), any(OutputStream.class));
+        }).when(pdfRenderer).render(
+                eq(resumen), eq("Ada Lovelace"), any(), any(OutputStream.class));
 
-        var response = controller.imprimirReporte();
+        var response = controller.imprimirReporte(authentication);
 
         assertThat(response.getHeaders().getContentType())
                 .isEqualTo(MediaType.APPLICATION_PDF);
@@ -58,5 +63,6 @@ class AdminDashboardControllerTest {
         assertThat(response.getBody())
                 .startsWith("%PDF".getBytes(StandardCharsets.US_ASCII));
         verify(dashboardService).obtenerResumen(10);
+        verify(dashboardService).nombreAdministrador(42L);
     }
 }

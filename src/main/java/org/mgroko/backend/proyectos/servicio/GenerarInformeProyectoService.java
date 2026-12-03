@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.mgroko.backend.actividades.dto.ActividadCronogramaResponse;
@@ -14,6 +15,7 @@ import org.mgroko.backend.actividades.dto.CronogramaResponse;
 import org.mgroko.backend.actividades.exception.FechaEntregaNoDefinidaException;
 import org.mgroko.backend.actividades.servicio.ObtenerCronogramaService;
 import org.mgroko.backend.admin.servicio.ConfiguracionSistemaService;
+import org.mgroko.backend.modelo.Actividad;
 import org.mgroko.backend.modelo.CalificacionPerfil;
 import org.mgroko.backend.modelo.Contrato;
 import org.mgroko.backend.modelo.FirmaContrato;
@@ -27,7 +29,9 @@ import org.mgroko.backend.modelo.Planificacion;
 import org.mgroko.backend.modelo.PostulacionActividad;
 import org.mgroko.backend.modelo.PostulacionGral;
 import org.mgroko.backend.modelo.Proyecto;
+import org.mgroko.backend.modelo.RequerimientoActividad;
 import org.mgroko.backend.modelo.RequerimientoGralProyecto;
+import org.mgroko.backend.modelo.enums.EstadoActividad;
 import org.mgroko.backend.modelo.enums.EstadoContrato;
 import org.mgroko.backend.modelo.enums.EstadoFirmaContrato;
 import org.mgroko.backend.modelo.enums.EstadoPerfil;
@@ -70,6 +74,7 @@ import org.mgroko.backend.repositorio.PlanificacionRepository;
 import org.mgroko.backend.repositorio.PostulacionActividadRepository;
 import org.mgroko.backend.repositorio.PostulacionGralRepository;
 import org.mgroko.backend.repositorio.ProyectoRepository;
+import org.mgroko.backend.repositorio.RequerimientoActividadRepository;
 import org.mgroko.backend.repositorio.RequerimientoGralProyectoRepository;
 import org.mgroko.backend.ubicacion.mapper.UbicacionMapper;
 import org.springframework.stereotype.Service;
@@ -94,6 +99,7 @@ public class GenerarInformeProyectoService {
     private final PlanificacionRepository planificacionRepository;
     private final ObjetivoRepository objetivoRepository;
     private final RequerimientoGralProyectoRepository requerimientoGralProyectoRepository;
+    private final RequerimientoActividadRepository requerimientoActividadRepository;
     private final CupoRequerimientoService cupoRequerimientoService;
     private final MoodboardRepository moodboardRepository;
     private final ConfiguracionSistemaService configuracionSistemaService;
@@ -118,6 +124,7 @@ public class GenerarInformeProyectoService {
             PlanificacionRepository planificacionRepository,
             ObjetivoRepository objetivoRepository,
             RequerimientoGralProyectoRepository requerimientoGralProyectoRepository,
+            RequerimientoActividadRepository requerimientoActividadRepository,
             CupoRequerimientoService cupoRequerimientoService,
             MoodboardRepository moodboardRepository,
             ConfiguracionSistemaService configuracionSistemaService,
@@ -140,6 +147,7 @@ public class GenerarInformeProyectoService {
         this.planificacionRepository = planificacionRepository;
         this.objetivoRepository = objetivoRepository;
         this.requerimientoGralProyectoRepository = requerimientoGralProyectoRepository;
+        this.requerimientoActividadRepository = requerimientoActividadRepository;
         this.cupoRequerimientoService = cupoRequerimientoService;
         this.moodboardRepository = moodboardRepository;
         this.configuracionSistemaService = configuracionSistemaService;
@@ -203,10 +211,24 @@ public class GenerarInformeProyectoService {
         List<MiembroProyecto> miembros = miembroProyectoRepository
                 .buscarTodosDeProyectoConPerfilProfesionYRol(idProyecto);
 
-        List<org.mgroko.backend.modelo.Actividad> actividades = planificacion == null
+        List<Actividad> actividades = planificacion == null
                 ? List.of()
                 : actividadRepository.findConPredecesorasByPlanificacion(
                         planificacion.getIdPlanificacion());
+
+        List<Long> idsActividadesNoCanceladas = actividades.stream()
+                .filter(actividad -> actividad.getEstado() != EstadoActividad.CANCELADA)
+                .map(Actividad::getIdActividad)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        List<RequerimientoActividad> requerimientosActividad =
+                idsActividadesNoCanceladas.isEmpty()
+                        ? List.of()
+                        : requerimientoActividadRepository
+                                .findConProfesionByActividadIds(idsActividadesNoCanceladas);
+        Map<Long, CupoRequerimiento> cuposActividad =
+                cupoRequerimientoService.calcularActividades(requerimientosActividad);
 
         CronogramaResponse cronograma = cargarCronograma(
                 idUsuario,
@@ -245,6 +267,8 @@ public class GenerarInformeProyectoService {
                 objetivos,
                 requerimientos,
                 cupos,
+                requerimientosActividad,
+                cuposActividad,
                 moodboard,
                 limiteMoodboard,
                 miembros,
@@ -382,7 +406,10 @@ public class GenerarInformeProyectoService {
         List<RequerimientoCoberturaInforme> requerimientos =
                 contexto.requerimientosActivos().stream()
                         .map(requerimiento -> requerimiento(contexto, requerimiento))
-                        .toList();
+                        .collect(Collectors.toCollection(ArrayList::new));
+        requerimientos.addAll(contexto.requerimientosActividadActivos().stream()
+                .map(requerimiento -> requerimiento(contexto, requerimiento))
+                .toList());
 
         return new EquipoInforme(
                 contexto.totalActivos(),
@@ -432,6 +459,39 @@ public class GenerarInformeProyectoService {
 
         return new RequerimientoCoberturaInforme(
                 requerimiento.getIdRequerimientoGral(),
+                null,
+                null,
+                requerimiento.getProfesion() != null
+                        ? requerimiento.getProfesion().getNombre()
+                        : null,
+                requerimiento.getDescripcion(),
+                cupo.cantidad(),
+                cupo.cubiertos(),
+                cupo.faltantes(),
+                porcentaje);
+    }
+
+    private RequerimientoCoberturaInforme requerimiento(
+            ContextoInformeProyecto contexto,
+            RequerimientoActividad requerimiento) {
+
+        CupoRequerimiento cupo = contexto.cuposActividad()
+                .getOrDefault(
+                        requerimiento.getIdRequerimiento(),
+                        new CupoRequerimiento(
+                                requerimiento.getCantidad() == null ? 0 : requerimiento.getCantidad(),
+                                0,
+                                requerimiento.getCantidad() == null ? 0 : requerimiento.getCantidad(),
+                                false));
+
+        double porcentaje = cupo.cantidad() > 0
+                ? (double) cupo.cubiertos() / cupo.cantidad()
+                : 1.0;
+
+        return new RequerimientoCoberturaInforme(
+                null,
+                requerimiento.getIdRequerimiento(),
+                requerimiento.getActividad().getNombre(),
                 requerimiento.getProfesion() != null
                         ? requerimiento.getProfesion().getNombre()
                         : null,

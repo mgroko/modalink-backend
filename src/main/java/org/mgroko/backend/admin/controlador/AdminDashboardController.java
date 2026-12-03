@@ -12,6 +12,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -52,12 +53,14 @@ public class AdminDashboardController {
 
     @GetMapping("/dashboard/reporte/pdf")
     @PreAuthorize("hasAuthority('VER_USUARIOS')")
-    public ResponseEntity<byte[]> imprimirReporte() {
+    public ResponseEntity<byte[]> imprimirReporte(Authentication authentication) {
         LocalDateTime generadoEn = LocalDateTime.now(reloj);
         AdminDashboardResumen resumen = adminDashboardService.obtenerResumen(10);
+        Long idAdministrador = Long.parseLong((String) authentication.getPrincipal());
+        String nombreAdministrador = adminDashboardService.nombreAdministrador(idAdministrador);
 
         ByteArrayOutputStream salida = new ByteArrayOutputStream();
-        adminDashboardPdfRenderer.render(resumen, generadoEn, salida);
+        adminDashboardPdfRenderer.render(resumen, nombreAdministrador, generadoEn, salida);
 
         String filename = "reporte_estadisticas_admin_"
                 + generadoEn.format(FECHA_ARCHIVO) + ".pdf";

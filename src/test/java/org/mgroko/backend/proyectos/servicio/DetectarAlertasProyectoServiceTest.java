@@ -15,6 +15,7 @@ import org.mgroko.backend.modelo.Planificacion;
 import org.mgroko.backend.modelo.PostulacionGral;
 import org.mgroko.backend.modelo.Profesion;
 import org.mgroko.backend.modelo.Proyecto;
+import org.mgroko.backend.modelo.RequerimientoActividad;
 import org.mgroko.backend.modelo.RequerimientoGralProyecto;
 import org.mgroko.backend.modelo.enums.EstadoActividad;
 import org.mgroko.backend.modelo.enums.EstadoContrato;
@@ -64,6 +65,75 @@ class DetectarAlertasProyectoServiceTest {
 
         assertThat(alerta.severidad()).isEqualTo(SeveridadInforme.ALTA);
         assertThat(alerta.area()).isEqualTo(AreasInforme.EQUIPO);
+    }
+
+    @Test
+    void requerimientoDeActividadNoCanceladaEvitaAlertaSinRequerimientos() {
+        Proyecto proyecto = proyecto(EstadoProyecto.CONFIRMADO);
+        Actividad actividad = Actividad.builder()
+                .idActividad(2L)
+                .nombre("Sesión de fotos")
+                .estado(EstadoActividad.PENDIENTE)
+                .build();
+        RequerimientoActividad requerimiento = RequerimientoActividad.builder()
+                .idRequerimiento(20L)
+                .actividad(actividad)
+                .profesion(Profesion.builder().nombre("Modelo").build())
+                .cantidad(1)
+                .build();
+        var contexto = contexto(
+                proyecto,
+                planificacion(LocalDate.of(2026, 12, 15)),
+                List.of(),
+                Map.of(),
+                List.of(requerimiento),
+                Map.of(20L, new CupoRequerimiento(1, 0, 1, false)),
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of(actividad));
+
+        List<String> codigos = service.detectar(contexto).stream()
+                .map(AlertaInforme::codigo)
+                .toList();
+
+        assertThat(codigos)
+                .doesNotContain("SIN_REQUERIMIENTOS")
+                .contains("CUPOS_SIN_CUBRIR");
+        assertThat(alertaCupos(service.detectar(contexto)).mensaje())
+                .isEqualTo("Falta 1 modelo.");
+    }
+
+    @Test
+    void requerimientoDeActividadCanceladaNoCuentaComoRequerimientoActivo() {
+        Proyecto proyecto = proyecto(EstadoProyecto.PUBLICADO);
+        Actividad actividad = Actividad.builder()
+                .idActividad(2L)
+                .nombre("Sesión cancelada")
+                .estado(EstadoActividad.CANCELADA)
+                .build();
+        RequerimientoActividad requerimiento = RequerimientoActividad.builder()
+                .idRequerimiento(20L)
+                .actividad(actividad)
+                .profesion(Profesion.builder().nombre("Modelo").build())
+                .cantidad(1)
+                .build();
+        var contexto = contexto(
+                proyecto,
+                planificacion(LocalDate.of(2026, 12, 15)),
+                List.of(),
+                Map.of(),
+                List.of(requerimiento),
+                Map.of(20L, new CupoRequerimiento(1, 0, 1, false)),
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of(actividad));
+
+        assertThat(service.detectar(contexto))
+                .extracting(AlertaInforme::codigo)
+                .contains("SIN_REQUERIMIENTOS")
+                .doesNotContain("CUPOS_SIN_CUBRIR");
     }
 
     @Test
@@ -274,6 +344,30 @@ class DetectarAlertasProyectoServiceTest {
             List<PostulacionGral> postulaciones,
             List<InvitacionGral> invitaciones,
             List<Actividad> actividades) {
+        return contexto(
+                proyecto,
+                planificacion,
+                requerimientos,
+                cupos,
+                List.of(),
+                Map.of(),
+                contratos,
+                postulaciones,
+                invitaciones,
+                actividades);
+    }
+
+    private ContextoInformeProyecto contexto(
+            Proyecto proyecto,
+            Planificacion planificacion,
+            List<RequerimientoGralProyecto> requerimientos,
+            Map<Long, CupoRequerimiento> cupos,
+            List<RequerimientoActividad> requerimientosActividad,
+            Map<Long, CupoRequerimiento> cuposActividad,
+            List<Contrato> contratos,
+            List<PostulacionGral> postulaciones,
+            List<InvitacionGral> invitaciones,
+            List<Actividad> actividades) {
         return new ContextoInformeProyecto(
                 proyecto,
                 null,
@@ -281,6 +375,8 @@ class DetectarAlertasProyectoServiceTest {
                 List.of(),
                 requerimientos,
                 cupos,
+                requerimientosActividad,
+                cuposActividad,
                 null,
                 10,
                 List.of(),

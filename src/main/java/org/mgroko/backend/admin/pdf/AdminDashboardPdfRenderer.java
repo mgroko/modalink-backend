@@ -41,9 +41,11 @@ public class AdminDashboardPdfRenderer {
 
     public void render(
             AdminDashboardResumen datos,
+            String generadoPor,
             LocalDateTime generadoEn,
             OutputStream salida) {
         Objects.requireNonNull(datos, "El resumen del dashboard es obligatorio.");
+        Objects.requireNonNull(generadoPor, "El administrador que genera el PDF es obligatorio.");
         Objects.requireNonNull(generadoEn, "La fecha de generación es obligatoria.");
         Objects.requireNonNull(salida, "El destino del PDF es obligatorio.");
 
@@ -62,7 +64,7 @@ public class AdminDashboardPdfRenderer {
             document.addCreator("ModaLink");
             document.open();
 
-            document.add(encabezado(generadoEn));
+            document.add(encabezado(generadoPor, generadoEn));
             document.add(indicadores(datos));
             document.add(titulo("Actividad por provincia"));
             document.add(tablaProvincias(datos.topProvincias()));
@@ -87,7 +89,7 @@ public class AdminDashboardPdfRenderer {
         }
     }
 
-    private PdfPTable encabezado(LocalDateTime generadoEn) {
+    private PdfPTable encabezado(String generadoPor, LocalDateTime generadoEn) {
         PdfPTable tabla = new PdfPTable(new float[]{1.8f, 1f});
         tabla.setWidthPercentage(100);
         tabla.setSpacingAfter(16);
@@ -110,13 +112,15 @@ public class AdminDashboardPdfRenderer {
         titulo.setPadding(0);
         titulo.setPaddingBottom(10);
 
-        Paragraph emitido = new Paragraph(
-                "Emitido el\n" + generadoEn.format(FECHA_HORA),
-                ModaLinkPdfEstilos.fuenteGris(9, Font.NORMAL));
-        emitido.setAlignment(Element.ALIGN_RIGHT);
-        emitido.setLeading(13);
+        Paragraph metadatos = new Paragraph(
+                "Impreso por: " + generadoPor
+                        + "\nSistema: ModaLink"
+                        + "\nEmitido el: " + generadoEn.format(FECHA_HORA),
+                ModaLinkPdfEstilos.fuenteGris(8, Font.NORMAL));
+        metadatos.setAlignment(Element.ALIGN_RIGHT);
+        metadatos.setLeading(11);
 
-        PdfPCell fecha = new PdfPCell(emitido);
+        PdfPCell fecha = new PdfPCell(metadatos);
         fecha.setBorder(Rectangle.BOTTOM);
         fecha.setBorderColorBottom(ModaLinkPdfEstilos.AZUL_OSCURO);
         fecha.setBorderWidthBottom(1.2f);
