@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
+import org.mgroko.backend.auditoria.servicio.AuditarOperacion;
 import org.mgroko.backend.modelo.Perfil;
 import org.mgroko.backend.modelo.Publicacion;
 import org.mgroko.backend.modelo.SolicitudColaboracion;
@@ -65,6 +66,7 @@ public class EnviarSolicitudColaboracionService {
     }
 
     @Transactional
+    @AuditarOperacion
     public SolicitudColaboracionResponse enviar(
             Long idUsuario,
             Long idPerfilActivo,

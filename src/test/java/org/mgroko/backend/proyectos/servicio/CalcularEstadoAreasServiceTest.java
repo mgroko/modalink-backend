@@ -139,6 +139,8 @@ class CalcularEstadoAreasServiceTest {
                 List.of(),
                 List.of(),
                 Map.of(),
+                List.of(),
+                Map.of(),
                 null,
                 10,
                 List.of(),

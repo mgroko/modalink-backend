@@ -20,6 +20,7 @@ El Panel de Administración está reservado a usuarios con rol **Administrador**
    - **Provincia con más actividad**.
    - **Profesión más demandada**.
    - **Nuevos proyectos**, con **Ver todos →**.
+3. Para imprimir las estadísticas disponibles, seleccioná **Imprimir reporte**. El PDF se abre en una pestaña nueva; desde el visor del navegador podés enviarlo a imprimir.
 
 **Resultado esperado:** ves los indicadores y las listas con los datos actuales. Si una sección no tiene datos, muestra un mensaje de vacío.
 
@@ -29,6 +30,10 @@ El Panel de Administración está reservado a usuarios con rol **Administrador**
 - Los datos se cargan en paralelo; si falla una sección, el resto sigue visible.
 - **Nuevos usuarios** muestra el total de usuarios registrados.
 - **Porcentaje confirmado** se calcula sobre proyectos que no están en borrador.
+- El reporte es una captura al momento de generarse. No incluye usuarios registrados ni la lista de usuarios.
+- La actividad provincial suma perfiles activos y proyectos no borrador por provincia; el reporte muestra el top disponible.
+- La profesión destacada se determina por cantidad de perfiles activos.
+- Los proyectos del reporte excluyen borradores y se ordenan por fecha de inicio descendente.
 
 **Errores frecuentes:**
 

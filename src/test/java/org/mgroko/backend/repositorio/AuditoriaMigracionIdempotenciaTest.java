@@ -43,6 +43,9 @@ class AuditoriaMigracionIdempotenciaTest extends AbstractPostgresIntegrationTest
     private static final String MIGRACION_OPERADOR_BUSQUEDA =
             "migraciones-test/2026-11-12_auditoria_operador_busqueda_mensajes.sql";
 
+    private static final String MIGRACION_PUBLICACIONES_COLABORACIONES =
+            "migraciones-test/2026-11-30_uc70_auditoria_publicaciones_colaboraciones.sql";
+
     @Autowired
     private DataSource dataSource;
 
@@ -170,6 +173,39 @@ class AuditoriaMigracionIdempotenciaTest extends AbstractPostgresIntegrationTest
                         SELECT count(*) FROM pg_proc
                         WHERE proname = 'f_unaccent'
                         """)).isEqualTo(1);
+            } finally {
+                conexion.rollback();
+            }
+        }
+    }
+
+    @Test
+    void migracionPublicacionesYColaboracionesSePuedeEjecutarDosVeces()
+            throws Exception {
+        try (Connection conexion = dataSource.getConnection()) {
+            conexion.setAutoCommit(false);
+            try {
+                aplicarDosVeces(conexion, MIGRACION_PUBLICACIONES_COLABORACIONES);
+
+                assertThat(contar(conexion, """
+                        SELECT count(*) FROM tipo_evento_auditoria
+                        WHERE codigo IN (
+                            'PUBLICACION_CREADA',
+                            'PUBLICACION_ELIMINADA',
+                            'COLABORADOR_AGREGADO',
+                            'SOLICITUD_COLABORACION_CREADA',
+                            'COLABORACION_AUTOMATICA_DETECTADA',
+                            'COLABORACION_AUTOMATICA_ELIMINADA')
+                        """)).isEqualTo(6);
+
+                assertThat(contar(conexion, """
+                        SELECT count(*) FROM pg_trigger
+                        WHERE tgname IN (
+                            'trg_auditar_ciclo_publicacion',
+                            'trg_auditar_origen_colaborador_publicacion',
+                            'trg_auditar_solicitud_colaboracion',
+                            'trg_auditar_colaboracion_automatica')
+                        """)).isEqualTo(4);
             } finally {
                 conexion.rollback();
             }

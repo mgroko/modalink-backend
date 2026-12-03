@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 
+import org.mgroko.backend.auditoria.servicio.AuditarOperacion;
 import org.mgroko.backend.modelo.ColaboracionAutomatica;
 import org.mgroko.backend.modelo.Perfil;
 import org.mgroko.backend.modelo.Publicacion;
@@ -57,6 +58,7 @@ public class GestionarColaboracionAutomaticaService {
     }
 
     @Transactional
+    @AuditarOperacion
     public ColaboracionAutomaticaResponse confirmar(
             Long idUsuario,
             Long idPerfilActivo,
@@ -127,6 +129,7 @@ public class GestionarColaboracionAutomaticaService {
     }
 
     @Transactional
+    @AuditarOperacion
     public ColaboracionAutomaticaResponse rechazar(
             Long idUsuario,
             Long idPerfilActivo,

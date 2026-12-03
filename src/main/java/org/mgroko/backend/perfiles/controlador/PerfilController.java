@@ -78,7 +78,12 @@ public class PerfilController {
             @org.springframework.web.bind.annotation.RequestParam(defaultValue = "20") int size,
             @org.springframework.web.bind.annotation.RequestParam(defaultValue = "false") boolean todos,
             Authentication authentication) {
-        var response = buscarPerfilService.buscarPerfiles(filtro, page, size, todos);
+        Long idPerfilActivo = null;
+        if (authentication.getDetails() instanceof ContextoAutenticacion contexto) {
+            idPerfilActivo = contexto.idPerfilActivo();
+        }
+        var response = buscarPerfilService.buscarPerfiles(
+                filtro, page, size, todos, idPerfilActivo);
         return ResponseEntity.ok(response);
     }
 

@@ -2,6 +2,7 @@ package org.mgroko.backend.actividades.controlador;
 
 import org.springframework.boot.security.oauth2.client.autoconfigure.servlet.OAuth2ClientWebSecurityAutoConfiguration;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -18,6 +19,7 @@ import org.mgroko.backend.actividades.dto.RequerimientoActividadBusquedaResponse
 import org.mgroko.backend.actividades.servicio.BuscarRequerimientoActividadService;
 import org.mgroko.backend.common.dto.PaginaResponse;
 import org.mgroko.backend.security.ContextoAutenticacion;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -50,11 +52,19 @@ class RequerimientoActividadControllerTest {
         mockMvc.perform(get("/proyectos/5/requerimientos-actividad/buscar")
                         .principal(autenticacion(1L, 10L))
                         .param("idActividad", "40")
-                        .param("idProfesion", "1"))
+                        .param("idProfesion", "1")
+                        .param("soloInvitables", "true"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.contenido[0].idRequerimiento").value(30))
                 .andExpect(jsonPath("$.contenido[0].idActividad").value(40))
                 .andExpect(jsonPath("$.totalElementos").value(1));
+
+        ArgumentCaptor<BuscarRequerimientosActividadFiltro> filtroCaptor =
+                ArgumentCaptor.forClass(BuscarRequerimientosActividadFiltro.class);
+        verify(buscarRequerimientoActividadService).buscar(
+                any(), any(), filtroCaptor.capture(),
+                any(Integer.class), any(Integer.class), any(Boolean.class));
+        assertThat(filtroCaptor.getValue().soloInvitables()).isTrue();
     }
 
     @Test

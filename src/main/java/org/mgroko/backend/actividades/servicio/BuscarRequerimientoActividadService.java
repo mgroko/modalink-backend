@@ -20,7 +20,9 @@ import org.mgroko.backend.perfiles.exception.PerfilActivoNoSeleccionadoException
 import org.mgroko.backend.perfiles.exception.PerfilEnBajaException;
 import org.mgroko.backend.perfiles.exception.PerfilNoEncontradoException;
 import org.mgroko.backend.proyectos.dto.CaracteristicaRequerimientoResponse;
+import org.mgroko.backend.proyectos.dto.CupoRequerimiento;
 import org.mgroko.backend.proyectos.exception.ProyectoNoEncontradoException;
+import org.mgroko.backend.proyectos.servicio.CupoRequerimientoService;
 import org.mgroko.backend.proyectos.servicio.ProyectoVisibilidadService;
 import org.mgroko.backend.repositorio.PerfilRepository;
 import org.mgroko.backend.repositorio.ProyectoRepository;
@@ -50,18 +52,21 @@ public class BuscarRequerimientoActividadService {
     private final ProyectoRepository proyectoRepository;
     private final PerfilRepository perfilRepository;
     private final ProyectoVisibilidadService proyectoVisibilidadService;
+    private final CupoRequerimientoService cupoRequerimientoService;
 
     public BuscarRequerimientoActividadService(
             RequerimientoActividadRepository requerimientoActividadRepository,
             RequerimientoActCaractValorRepository requerimientoActCaractValorRepository,
             ProyectoRepository proyectoRepository,
             PerfilRepository perfilRepository,
-            ProyectoVisibilidadService proyectoVisibilidadService) {
+            ProyectoVisibilidadService proyectoVisibilidadService,
+            CupoRequerimientoService cupoRequerimientoService) {
         this.requerimientoActividadRepository = requerimientoActividadRepository;
         this.requerimientoActCaractValorRepository = requerimientoActCaractValorRepository;
         this.proyectoRepository = proyectoRepository;
         this.perfilRepository = perfilRepository;
         this.proyectoVisibilidadService = proyectoVisibilidadService;
+        this.cupoRequerimientoService = cupoRequerimientoService;
     }
 
     @Transactional(readOnly = true)
@@ -107,9 +112,14 @@ public class BuscarRequerimientoActividadService {
         List<RequerimientoActividad> detalle =
                 requerimientoActividadRepository.findConDetalleByIds(ids);
         Map<Long, List<Long>> valoresPorCaracteristica = cargarValoresCaracteristicas(detalle);
+        Map<Long, CupoRequerimiento> cupos =
+                cupoRequerimientoService.calcularActividades(detalle);
 
         List<RequerimientoActividadBusquedaResponse> contenido = detalle.stream()
-                .map(requerimiento -> toResponse(requerimiento, valoresPorCaracteristica))
+                .map(requerimiento -> toResponse(
+                        requerimiento,
+                        valoresPorCaracteristica,
+                        cupos.get(requerimiento.getIdRequerimiento())))
                 .toList();
 
         return PaginaResponse.fromPage(
@@ -149,7 +159,8 @@ public class BuscarRequerimientoActividadService {
 
     private RequerimientoActividadBusquedaResponse toResponse(
             RequerimientoActividad requerimiento,
-            Map<Long, List<Long>> valoresPorCaracteristica) {
+            Map<Long, List<Long>> valoresPorCaracteristica,
+            CupoRequerimiento cupo) {
 
         var actividad = requerimiento.getActividad();
         var proyecto = actividad.getPlanificacion().getProyecto();
@@ -171,6 +182,14 @@ public class BuscarRequerimientoActividadService {
                 .sorted()
                 .toList();
 
+        CupoRequerimiento cupoEfectivo = cupo != null
+                ? cupo
+                : new CupoRequerimiento(
+                        requerimiento.getCantidad(),
+                        0,
+                        requerimiento.getCantidad() != null ? requerimiento.getCantidad() : 0,
+                        false);
+
         return new RequerimientoActividadBusquedaResponse(
                 requerimiento.getIdRequerimiento(),
                 requerimiento.getCantidad(),
@@ -187,6 +206,9 @@ public class BuscarRequerimientoActividadService {
                 proyecto.getIdProyecto(),
                 proyecto.getNombre(),
                 caracteristicas,
-                habilidades);
+                habilidades,
+                cupoEfectivo.cubiertos(),
+                cupoEfectivo.faltantes(),
+                cupoEfectivo.satisfecho());
     }
 }

@@ -1,5 +1,6 @@
 package org.mgroko.backend.publicaciones.servicio;
 
+import org.mgroko.backend.auditoria.servicio.AuditarOperacion;
 import org.mgroko.backend.modelo.Perfil;
 import org.mgroko.backend.modelo.SolicitudColaboracion;
 import org.mgroko.backend.modelo.enums.EstadoSolicitud;
@@ -37,6 +38,7 @@ public class EliminarSolicitudColaboracionService {
     }
 
     @Transactional
+    @AuditarOperacion
     public void eliminar(
             Long idUsuario,
             Long idPerfilActivo,

@@ -4,14 +4,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mgroko.backend.admin.dto.AdminDashboardProfesionRow;
 import org.mgroko.backend.admin.dto.AdminDashboardProvinciaRow;
+import org.mgroko.backend.modelo.Usuario;
 import org.mgroko.backend.modelo.enums.EstadoProyecto;
 import org.mgroko.backend.repositorio.PerfilRepository;
 import org.mgroko.backend.repositorio.ProyectoRepository;
@@ -70,5 +73,15 @@ class AdminDashboardServiceTest {
                 () -> service.obtenerResumen(101));
         assertThrows(IllegalArgumentException.class,
                 () -> service.obtenerResumen(0));
+    }
+
+    @Test
+    void nombreAdministrador_resuelveNombreCompletoDelUsuario() {
+        Usuario usuario = mock(Usuario.class);
+        when(usuarioRepository.findById(42L)).thenReturn(Optional.of(usuario));
+        when(usuario.getNombre()).thenReturn("Ada");
+        when(usuario.getApellido()).thenReturn("Lovelace");
+
+        assertEquals("Ada Lovelace", service.nombreAdministrador(42L));
     }
 }

@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +23,8 @@ import org.mgroko.backend.modelo.RequerimientoActividad;
 import org.mgroko.backend.modelo.Usuario;
 import org.mgroko.backend.modelo.enums.EstadoActividad;
 import org.mgroko.backend.modelo.enums.EstadoPerfil;
+import org.mgroko.backend.proyectos.dto.CupoRequerimiento;
+import org.mgroko.backend.proyectos.servicio.CupoRequerimientoService;
 import org.mgroko.backend.proyectos.servicio.ProyectoVisibilidadService;
 import org.mgroko.backend.repositorio.PerfilRepository;
 import org.mgroko.backend.repositorio.ProyectoRepository;
@@ -55,6 +58,8 @@ class BuscarRequerimientoActividadServiceTest {
     private PerfilRepository perfilRepository;
     @Mock
     private ProyectoVisibilidadService proyectoVisibilidadService;
+    @Mock
+    private CupoRequerimientoService cupoRequerimientoService;
 
     private BuscarRequerimientoActividadService servicio;
 
@@ -65,7 +70,8 @@ class BuscarRequerimientoActividadServiceTest {
                 requerimientoActCaractValorRepository,
                 proyectoRepository,
                 perfilRepository,
-                proyectoVisibilidadService);
+                proyectoVisibilidadService,
+                cupoRequerimientoService);
     }
 
     @Test
@@ -96,6 +102,9 @@ class BuscarRequerimientoActividadServiceTest {
                 .thenReturn(List.of(requerimiento));
         when(requerimientoActCaractValorRepository.findByIdReqActCaractIn(any()))
                 .thenReturn(List.of());
+        when(cupoRequerimientoService.calcularActividades(List.of(requerimiento)))
+                .thenReturn(Map.of(ID_REQUERIMIENTO,
+                        new CupoRequerimiento(2, 1, 1, false)));
 
         PaginaResponse<RequerimientoActividadBusquedaResponse> respuesta =
                 servicio.buscar(ID_PERFIL, ID_PROYECTO,
@@ -110,6 +119,9 @@ class BuscarRequerimientoActividadServiceTest {
         assertThat(fila.nombreActividad()).isEqualTo("Actividad UC73");
         assertThat(fila.idProyecto()).isEqualTo(ID_PROYECTO);
         assertThat(fila.nombreProfesion()).isEqualTo("Fotógrafo");
+        assertThat(fila.cubiertos()).isEqualTo(1L);
+        assertThat(fila.faltantes()).isEqualTo(1);
+        assertThat(fila.satisfecho()).isFalse();
     }
 
     private RequerimientoActividad requerimiento(Proyecto proyecto) {

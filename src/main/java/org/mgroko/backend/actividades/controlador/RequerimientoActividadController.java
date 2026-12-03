@@ -17,6 +17,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * UC-73: búsqueda de requerimientos de actividad dentro de un proyecto.
+ *
+ * <p>El parámetro opcional {@code soloInvitables=true} limita el resultado a
+ * requerimientos que todavía necesitan personal (actividad Pendiente o En
+ * curso y cupo disponible). Es el que usa UC-31 para el selector de
+ * invitaciones.</p>
  */
 @RestController
 @PreAuthorize("hasRole('USUARIO')")

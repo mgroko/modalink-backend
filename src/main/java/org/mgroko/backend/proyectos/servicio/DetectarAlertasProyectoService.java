@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.mgroko.backend.modelo.RequerimientoActividad;
 import org.mgroko.backend.modelo.RequerimientoGralProyecto;
 import org.mgroko.backend.modelo.enums.EstadoProyecto;
 import org.mgroko.backend.proyectos.dto.AlertaInforme;
@@ -159,7 +160,7 @@ public class DetectarAlertasProyectoService {
             ContextoInformeProyecto contexto,
             List<AlertaInforme> alertas) {
 
-        if (contexto.requerimientosActivos().isEmpty()) {
+        if (!contexto.tieneRequerimientosPersonalActivos()) {
             if (contexto.proyecto().getEstado() == EstadoProyecto.PUBLICADO
                     || contexto.proyecto().getEstado() == EstadoProyecto.CONFIRMADO) {
                 alertas.add(alerta(
@@ -231,6 +232,18 @@ public class DetectarAlertasProyectoService {
             }
             faltantes.merge(nombreProfesion(requerimiento), pendientes, Integer::sum);
         }
+        for (RequerimientoActividad requerimiento : contexto.requerimientosActividadActivos()) {
+            CupoRequerimiento cupo =
+                    contexto.cuposActividad().get(requerimiento.getIdRequerimiento());
+            if (cupo == null) {
+                continue;
+            }
+            int pendientes = Math.max(0, cupo.faltantes());
+            if (pendientes == 0) {
+                continue;
+            }
+            faltantes.merge(nombreProfesion(requerimiento), pendientes, Integer::sum);
+        }
         return faltantes;
     }
 
@@ -285,6 +298,14 @@ public class DetectarAlertasProyectoService {
     }
 
     private String nombreProfesion(RequerimientoGralProyecto requerimiento) {
+        if (requerimiento.getProfesion() == null
+                || requerimiento.getProfesion().getNombre() == null) {
+            return "";
+        }
+        return requerimiento.getProfesion().getNombre().trim();
+    }
+
+    private String nombreProfesion(RequerimientoActividad requerimiento) {
         if (requerimiento.getProfesion() == null
                 || requerimiento.getProfesion().getNombre() == null) {
             return "";

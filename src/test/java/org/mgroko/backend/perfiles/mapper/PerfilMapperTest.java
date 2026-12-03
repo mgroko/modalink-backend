@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
+import org.mgroko.backend.conexiones.modelo.EstadoRelacionPerfil;
+import org.mgroko.backend.conexiones.modelo.RelacionPerfil;
 import org.mgroko.backend.modelo.CaracteristicaPerfil;
 import org.mgroko.backend.modelo.CaracteristicaTecnica;
 import org.mgroko.backend.modelo.Genero;
@@ -174,6 +176,18 @@ class PerfilMapperTest {
         assertEquals("Fotógrafa", response.profesion());
         assertEquals("MUJER", response.genero());
         assertEquals(1L, response.idProfesion());
+        assertEquals("NINGUNA", response.estadoConexion());
+    }
+
+    @Test
+    void toBusquedaResponse_conRelacion_devuelveEstadoConexion() {
+        PerfilBusquedaResponse response = PerfilMapper.toBusquedaResponse(
+                perfilConGenero("MUJER", fotografo()),
+                true,
+                new RelacionPerfil(EstadoRelacionPerfil.CONECTADO, null, 5L));
+
+        assertEquals("CONECTADO", response.estadoConexion());
+        assertTrue(response.enLinea());
     }
 
     @Test

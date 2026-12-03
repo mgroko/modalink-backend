@@ -1,6 +1,7 @@
 package org.mgroko.backend.perfiles.servicio;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -8,6 +9,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mgroko.backend.common.dto.PaginaResponse;
+import org.mgroko.backend.conexiones.modelo.EstadoRelacionPerfil;
+import org.mgroko.backend.conexiones.modelo.RelacionPerfil;
+import org.mgroko.backend.conexiones.servicio.RelacionPerfilService;
 import org.mgroko.backend.modelo.Ciudad;
 import org.mgroko.backend.modelo.Genero;
 import org.mgroko.backend.modelo.Perfil;
@@ -44,16 +48,22 @@ class BuscarPerfilServiceTest {
     @Mock
     private PresenciaService presenciaService;
 
+    @Mock
+    private RelacionPerfilService relacionPerfilService;
+
     private BuscarPerfilService buscarPerfilService;
 
     @BeforeEach
     void setUp() {
-        buscarPerfilService = new BuscarPerfilService(perfilRepository, presenciaService);
+        buscarPerfilService = new BuscarPerfilService(
+                perfilRepository, presenciaService, relacionPerfilService);
 
         when(presenciaService.ahora())
                 .thenReturn(java.time.LocalDateTime.of(2026, 11, 9, 12, 0));
         when(presenciaService.estaEnLinea(any(Perfil.class), any()))
                 .thenReturn(true);
+        when(relacionPerfilService.obtenerTodas(any(), any()))
+                .thenReturn(Map.of());
     }
 
     private Perfil crearPerfilMock(Long id, String nombreArtistico) {
@@ -105,6 +115,24 @@ class BuscarPerfilServiceTest {
         assertThat(resultado.paginaActual()).isEqualTo(0);
         assertThat(resultado.contenido().get(0).nombreArtistico()).isEqualTo("Arte1");
         assertThat(resultado.contenido().get(0).enLinea()).isTrue();
+        assertThat(resultado.contenido().get(0).estadoConexion()).isEqualTo("NINGUNA");
+    }
+
+    @Test
+    void buscarPerfiles_conRelacion_devuelveEstadoConexion() {
+        Perfil p1 = crearPerfilMock(1L, "Arte1");
+        PageImpl<Perfil> page = new PageImpl<>(List.of(p1), PageRequest.of(0, 20), 1);
+
+        when(perfilRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(page);
+        when(relacionPerfilService.obtenerTodas(20L, List.of(1L)))
+                .thenReturn(Map.of(1L, new RelacionPerfil(
+                        EstadoRelacionPerfil.CONECTADO, null, 5L)));
+
+        BuscarPerfilesFiltro filtro = new BuscarPerfilesFiltro(null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        PaginaResponse<PerfilBusquedaResponse> resultado = buscarPerfilService.buscarPerfiles(
+                filtro, 0, 20, false, 20L);
+
+        assertThat(resultado.contenido().get(0).estadoConexion()).isEqualTo("CONECTADO");
     }
 
     @Test
