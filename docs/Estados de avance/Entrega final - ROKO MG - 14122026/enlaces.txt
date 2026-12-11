@@ -1,0 +1,6 @@
+Link al video: https://youtu.be/6_qGlsOd2-E
+
+Repositorio de backend: https://github.com/mgroko/modalink-backend
+
+Repositorio de frontend: https://github.com/mgroko/modalink-frontend
+
