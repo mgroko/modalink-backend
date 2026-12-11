@@ -4,9 +4,7 @@ Backend de **ModaLink**, una plataforma de networking profesional para la indust
 
 Proyecto final de la carrera **Analista en Sistemas de Computación**, desarrollado con **Proceso Unificado (UP)**, foco en testing, validaciones de negocio en backend y persistencia, y trazabilidad mediante auditoría.
 
-### Prueba demo online: https://modalink.duckdns.org/ (rama deploy/azure)
-
-> **Estado actual (2026-11-26):** **76 de 76 casos de uso implementados y testeados (100 %)**.
+> **Estado actual (08-12-2026):** **76 de 76 casos de uso implementados y testeados (100 %)**.
 >
 > Módulos completos: autenticación y usuarios, administración, perfiles y disponibilidad, publicaciones, proyectos y equipo, actividades y cronograma, contratos, conexiones, presencia y mensajería.
 >
@@ -87,7 +85,7 @@ Los capítulos Markdown de `docs/manual/` se empaquetan como recursos en `manual
 - JDK 25
 - Maven 3.9+
 - PostgreSQL 14 o superior
-- Docker (solo para tests de integración con Testcontainers)
+- Docker (para PostgreSQL y Mailpit locales con Docker Compose, y para los tests de integración con Testcontainers)
 
 ## Configuración
 
@@ -156,36 +154,30 @@ Propiedades funcionales relevantes:
 
 ### 1. Base de datos
 
-Con Docker Compose:
+La opción recomendada es usar el PostgreSQL de Docker Compose. El servicio
+`postgres` crea la base `modalink` y carga el esquema canónico
+`docs/3_diseño/ModaLinkBD.sql` la primera vez que se inicializa el volumen:
 
 ```bash
 docker compose up -d
 ```
 
-O manualmente:
+Para recrear la base desde cero (borra los datos locales):
+
+```bash
+docker compose down -v
+docker compose up -d
+```
+
+Si preferís una instancia propia de PostgreSQL, creá la base y cargá el
+esquema una vez:
 
 ```sql
 CREATE DATABASE "modalink";
 ```
 
-Luego cargar el esquema canónico:
-
 ```bash
 psql -U postgres -d modalink -f "docs/3_diseño/ModaLinkBD.sql"
-```
-
-Si la base ya existía antes del rechazo automático de postulaciones e
-invitaciones, aplicar una vez la migración:
-
-```bash
-psql -U postgres -d modalink -f "docs/3_diseño/migraciones/migracion-rechazo-automatico-cupo.sql"
-```
-
-Si la base ya existía antes del versionado de términos y condiciones por
-perfil, aplicar además:
-
-```bash
-psql -U postgres -d modalink -f "docs/3_diseño/migraciones/migracion-uc23-numero-version-tyc.sql"
 ```
 
 ### 2. Backend
@@ -242,27 +234,24 @@ intercambia en `POST /auth/email/validar`.
 Verificación rápida:
 
 ```bash
-curl http://localhost:8080/health
 curl http://localhost:8080/actuator/health
 ```
 
 > El proyecto no incluye Maven Wrapper (`mvnw`); usar `mvn`.
 
-## Esquema y migraciones
+## Base de datos
 
-- **Esquema canónico versionado:** `docs/3_diseño/ModaLinkBD.sql`.
-- **Esquema de tests:** `src/test/resources/ModaLinkBD.sql`.
-- **Migraciones incrementales:** `docs/3_diseño/migraciones/` (carpeta parcialmente ignorada por git).
-- **Última iteración:** migraciones de T&C versionado, baja definitiva, casting virtual, límites de imágenes, notificaciones de características técnicas, nombre femenino, asignación de requerimientos generales y PDF de contratos.
-- Hibernate usa `ddl-auto=validate`: la base debe coincidir exactamente con las entidades JPA.
-- Antes de levantar una versión sobre una base existente, aplicar en orden las migraciones locales disponibles.
-- Los tests de integración levantan PostgreSQL 17 con Testcontainers y cargan `src/test/resources/ModaLinkBD.sql`.
+- Esquema canónico: `docs/3_diseño/ModaLinkBD.sql`.
+- Esquema de los tests de integración: `src/test/resources/ModaLinkBD.sql`.
+- Hibernate usa `ddl-auto=validate`: la base debe coincidir con las entidades JPA.
+- Los tests de integración levantan PostgreSQL 17 con Testcontainers y cargan su propio esquema.
+- Las migraciones de test viven en `src/test/resources/migraciones-test/` y son usadas por la suite de integración.
 
 ## Seguridad
 
 - JWT firmado en cookie HTTP-only.
 - CSRF mediante `CookieCsrfTokenRepository`; los `POST`, `PUT`, `PATCH` y `DELETE` requieren token.
-- Endpoints públicos: login, registro, reactivación de cuenta, OAuth2, health y archivos subidos.
+- Endpoints públicos: login, registro, reactivación de cuenta, OAuth2, validación de email, normas de convivencia, `/actuator/health` y archivos subidos (`/uploads/**`).
 - `/admin/**` requiere rol `ADMINISTRADOR`.
 - El resto de la API requiere rol `USUARIO` y, en la mayoría de los casos, un perfil activo.
 - CORS habilitado para `FRONTEND_URL`.
@@ -300,6 +289,7 @@ http://localhost:8080/login/oauth2/code/google
 | `POST` | `/usuario/reactivar-cuenta` | Reactivar cuenta dentro del plazo |
 | `PUT` | `/usuario/datos-personales` | Modificar datos personales |
 | `GET` | `/admin/dashboard/resumen` | Resumen del dashboard administrativo |
+| `GET` | `/admin/dashboard/reporte/pdf` | Reporte de estadísticas del dashboard en PDF |
 | `GET` | `/admin/auditoria` | Consulta paginada de auditoría |
 | `GET` | `/admin/auditoria/export?formato=CSV\|PDF` | Exportación de auditoría |
 
@@ -562,13 +552,13 @@ mvn verify
 - Tests MVC con `@WebMvcTest` y MockMvc.
 - Tests de integración con PostgreSQL real mediante Testcontainers.
 - Tests de concurrencia en flujos críticos de conexiones y aceptación de postulaciones.
-- Tests de renderizado de PDF (contratos, auditoría e informe de proyecto) y de migraciones.
+- Tests de renderizado de PDF (contratos, auditoría e informe de proyecto) y de las migraciones de test.
 - Reporte de cobertura con JaCoCo en `target/site/jacoco/index.html`.
 
-Suite actual (2026-11-26):
+Suite actual (2026-12-08):
 
 ```text
-425 archivos de test y 3.151 casos declarados (@Test, @ParameterizedTest y @RepeatedTest)
+428 archivos de test y 3.263 casos declarados (@Test, @ParameterizedTest y @RepeatedTest)
 ```
 
 > Los tests de integración requieren Docker disponible. Si Docker no está corriendo, los tests que extienden `AbstractPostgresIntegrationTest` fallan.
@@ -579,7 +569,6 @@ Suite actual (2026-11-26):
 - Estado de cada UC: [`docs/5_estado_sistema/estado_uc.md`](docs/5_estado_sistema/estado_uc.md)
 - Análisis y diagramas de secuencia: [`docs/2_analisis/`](docs/2_analisis/)
 - Diseño y esquema: [`docs/3_diseño/`](docs/3_diseño/)
-- Controles y fichas de calidad: [`docs/3_diseño/temp/`](docs/3_diseño/temp/)
 - Planes de prueba: [`docs/calidad/plan_de_pruebas.md`](docs/calidad/plan_de_pruebas.md) y [`docs/calidad/plan_pruebas_despliegue.md`](docs/calidad/plan_pruebas_despliegue.md)
 - Manual de usuario: [`docs/manual/`](docs/manual/) ([PDF](docs/manual/Manual-ModaLink-v1.0.pdf))
 - Fichas de frontend aplicadas: [`docs/frontend/aplicadas/`](docs/frontend/aplicadas/)
@@ -589,11 +578,6 @@ Suite actual (2026-11-26):
 
 Fichas específicas:
 
-- [`docs/3_diseño/temp/controles_mensajeria.md`](docs/3_diseño/temp/controles_mensajeria.md)
-- [`docs/3_diseño/temp/controles_chat_grupal.md`](docs/3_diseño/temp/controles_chat_grupal.md)
-- [`docs/3_diseño/temp/controles_conexiones.md`](docs/3_diseño/temp/controles_conexiones.md)
-- [`docs/3_diseño/temp/controles_presencia.md`](docs/3_diseño/temp/controles_presencia.md)
-- [`docs/3_diseño/temp/controles_notificaciones_email.md`](docs/3_diseño/temp/controles_notificaciones_email.md)
 - [`docs/frontend/aplicadas/ficha-tecnica-email-login.md`](docs/frontend/aplicadas/ficha-tecnica-email-login.md)
 - [`docs/frontend/aplicadas/ficha-tecnica-eliminar-publicacion.md`](docs/frontend/aplicadas/ficha-tecnica-eliminar-publicacion.md)
 - [`docs/frontend/aplicadas/ficha-tecnica-interactuar-publicacion.md`](docs/frontend/aplicadas/ficha-tecnica-interactuar-publicacion.md)
